@@ -1,0 +1,18 @@
+[Unit]
+Description=looking-glass bastion
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/looking-glass
+ExecStartPre=/opt/looking-glass/bin/lg render
+ExecStart=/usr/bin/docker compose --env-file /etc/looking-glass/generated/compose.env up -d --remove-orphans
+ExecReload=/usr/bin/docker compose --env-file /etc/looking-glass/generated/compose.env up -d --remove-orphans
+ExecStop=/usr/bin/docker compose --env-file /etc/looking-glass/generated/compose.env down
+TimeoutStartSec=300
+
+[Install]
+WantedBy=multi-user.target

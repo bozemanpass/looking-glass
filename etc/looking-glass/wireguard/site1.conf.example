@@ -1,0 +1,12 @@
+# Standard wg-quick configuration; one file per site, named <site>.conf.
+# Do not set DNS= (there is no resolvconf in the container). Keep AllowedIPs to the
+# site's actual ranges: all tunnels share one routing table in the bastion namespace.
+[Interface]
+PrivateKey = REPLACE_ME
+Address = 10.200.0.2/32
+
+[Peer]
+PublicKey = REPLACE_ME
+Endpoint = vpn.example.com:51820
+AllowedIPs = 10.0.0.0/16
+PersistentKeepalive = 25

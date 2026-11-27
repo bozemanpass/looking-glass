@@ -1,0 +1,19 @@
+:root { color-scheme: light dark; --fg: #222; --bg: #fafafa; --muted: #666; --line: #ddd; --accent: #2563eb; }
+@media (prefers-color-scheme: dark) { :root { --fg: #e5e5e5; --bg: #141414; --muted: #999; --line: #333; --accent: #60a5fa; } }
+* { box-sizing: border-box; }
+body { margin: 0; font: 15px/1.45 system-ui, sans-serif; color: var(--fg); background: var(--bg); }
+header { display: flex; align-items: baseline; gap: 1.5rem; padding: 1rem 16px; border-bottom: 1px solid var(--line); }
+header h1 { margin: 0; font-size: 1.25rem; }
+nav a { margin-right: 1rem; color: var(--accent); text-decoration: none; }
+main { padding: 0 16px 2rem; max-width: 960px; }
+section h2 { font-size: 1.1rem; margin: 1.5rem 0 .5rem; }
+section h2 small { color: var(--muted); font-weight: normal; margin-left: .5rem; }
+table { width: 100%; border-collapse: collapse; }
+th, td { text-align: left; padding: .5rem .4rem; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { color: var(--muted); font-weight: 600; font-size: .85rem; }
+small { color: var(--muted); }
+code { font-size: .9em; }
+.actions { white-space: nowrap; }
+.btn { display: inline-block; padding: .25rem .7rem; margin-right: .3rem; border: 1px solid var(--accent); border-radius: 4px; color: var(--accent); text-decoration: none; font-size: .9rem; }
+.btn.disabled { border-color: var(--line); color: var(--muted); cursor: not-allowed; }
+footer { padding: 1rem 16px; color: var(--muted); font-size: .85rem; border-top: 1px solid var(--line); }

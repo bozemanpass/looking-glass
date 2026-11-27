@@ -1,0 +1,92 @@
+# looking-glass service stack.
+#
+# All services share one network namespace, held by the `netns` service, which
+# also runs the WireGuard tunnels. That makes every other service's view of the
+# network identical to "a host with the tunnels up": services talk to each other
+# on 127.0.0.1 and reach site resources through the tunnels. Only 443 is published.
+#
+# Driven by `lg render`, which writes <config>/generated/compose.env.
+name: looking-glass
+
+services:
+  netns:
+    build: ./images/netns
+    image: looking-glass/netns
+    cap_add: [NET_ADMIN]
+    sysctls:
+      net.ipv4.conf.all.src_valid_mark: 1
+    volumes:
+      - ${LG_CONFIG_DIR}/wireguard:/etc/wireguard:ro
+    ports:
+      - "${LG_LISTEN}:443"
+    restart: unless-stopped
+
+  caddy:
+    image: caddy:2.8-alpine
+    network_mode: service:netns
+    depends_on: [netns, authelia]
+    volumes:
+      - ${LG_CONFIG_DIR}/generated/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ${LG_CONFIG_DIR}/generated/www:/www:ro
+      - ${LG_TLS_CERT}:/certs/fullchain.pem:ro
+      - ${LG_TLS_KEY}:/certs/privkey.pem:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    restart: unless-stopped
+
+  authelia:
+    image: authelia/authelia:4.38
+    network_mode: service:netns
+    depends_on: [netns]
+    environment:
+      AUTHELIA_IDENTITY_VALIDATION_RESET_PASSWORD_JWT_SECRET_FILE: /secrets/authelia_jwt_secret
+      AUTHELIA_SESSION_SECRET_FILE: /secrets/authelia_session_secret
+      AUTHELIA_STORAGE_ENCRYPTION_KEY_FILE: /secrets/authelia_storage_encryption_key
+    volumes:
+      - ${LG_CONFIG_DIR}/generated/authelia/configuration.yml:/config/configuration.yml:ro
+      - ${LG_USERS_FILE}:/config/users.yaml:ro
+      - ${LG_CONFIG_DIR}/secrets:/secrets:ro
+      - authelia-data:/data
+    restart: unless-stopped
+
+  shell:
+    build: ./images/shell
+    image: looking-glass/shell
+    network_mode: service:netns
+    depends_on: [netns]
+    volumes:
+      - ${LG_CONFIG_DIR}/ssh:/home/lg/.ssh
+      - shell-work:/home/lg/work
+    restart: unless-stopped
+
+  console:
+    build:
+      context: ./images/console
+      args:
+        IPMI_CONNECT_REPO: ${LG_IPMI_CONNECT_REPO}
+        IPMI_CONNECT_REF: ${LG_IPMI_CONNECT_REF}
+    image: looking-glass/console
+    network_mode: service:netns
+    depends_on: [netns]
+    volumes:
+      - ${LG_CONFIG_DIR}/generated/console/consoles.json:/config/consoles.json:ro
+      # ISO/IMG files placed here on the bastion can be mounted as virtual media.
+      - ${LG_CONFIG_DIR}/media:/media
+    restart: unless-stopped
+
+  wstunnel:
+    image: ghcr.io/erebe/wstunnel:v10.1.9
+    network_mode: service:netns
+    depends_on: [netns]
+    profiles: [wstunnel]
+    command: >
+      /home/app/wstunnel server ws://127.0.0.1:8080
+      --restrict-http-upgrade-path-prefix ${LG_WSTUNNEL_PREFIX}
+      ${LG_WSTUNNEL_RESTRICT}
+    restart: unless-stopped
+
+volumes:
+  caddy-data:
+  caddy-config:
+  authelia-data:
+  shell-work:

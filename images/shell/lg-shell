@@ -1,0 +1,21 @@
+#!/bin/bash
+# Entry command for ttyd. With no arguments, attach to (or create) the persistent
+# tmux session "main". With `ssh <dest> [-p port]` (from the landing page), open a
+# tmux session dedicated to that destination so a dropped connection can reattach.
+set -u
+if [ $# -eq 0 ]; then
+  exec tmux new-session -A -s main
+fi
+if [ "$1" != "ssh" ]; then
+  echo "lg-shell: unsupported command '$1'" >&2
+  exec tmux new-session -A -s main
+fi
+shift
+for a in "$@"; do
+  case "$a" in
+    *[!A-Za-z0-9@._:-]*) echo "lg-shell: rejected argument '$a'" >&2; exit 1 ;;
+  esac
+done
+dest="${1:-}"
+sess=$(printf '%s' "ssh-${dest}" | tr -c 'A-Za-z0-9_-' '_')
+exec tmux new-session -A -s "$sess" "ssh -o StrictHostKeyChecking=accept-new $*; echo; echo '[ssh exited; press enter to close]'; read -r"

@@ -1,0 +1,47 @@
+# Overlay for the test harness: adds a fake site behind a WireGuard concentrator
+# and puts the bastion namespace on the same "internet" network as that concentrator.
+services:
+  netns:
+    networks: [internet]
+    depends_on: [wg-server]
+
+  wg-server:
+    build: ./test/fake-site/wg-server
+    image: looking-glass-test/wg-server
+    cap_add: [NET_ADMIN]
+    sysctls:
+      net.ipv4.ip_forward: 1
+    environment:
+      WG_SERVER_KEY: ${TEST_WG_SERVER_KEY}
+      WG_PEER_PUBKEY: ${TEST_WG_BASTION_PUBKEY}
+    networks:
+      internet: {}
+      site-lan:
+        ipv4_address: 10.99.0.2
+
+  fake-bmc:
+    build: ./test/fake-site/fake-bmc
+    image: looking-glass-test/fake-bmc
+    volumes:
+      - ${TEST_RUN_DIR}/bmc-certs:/certs:ro
+    networks:
+      site-lan:
+        ipv4_address: 10.99.0.10
+
+  fake-host:
+    build: ./test/fake-site/fake-host
+    image: looking-glass-test/fake-host
+    hostname: fake-host
+    volumes:
+      - ${TEST_RUN_DIR}/ssh-keys:/keys:ro
+    networks:
+      site-lan:
+        ipv4_address: 10.99.0.11
+
+networks:
+  internet: {}
+  site-lan:
+    internal: true
+    ipam:
+      config:
+        - subnet: 10.99.0.0/24

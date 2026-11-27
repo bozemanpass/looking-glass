@@ -1,0 +1,62 @@
+# looking-glass configuration. Copy to /etc/looking-glass/config.yaml and edit.
+#
+# Every target becomes <name>.<domain>, so DNS needs a wildcard A record for
+# *.<domain> and <domain> pointing at the bastion, and the TLS certificate must
+# cover both (a wildcard cert obtained with DNS-01 keeps target names out of
+# public certificate-transparency logs).
+
+domain: lg.example.com
+
+# Where Caddy listens. Only 443/TCP is ever exposed.
+listen: 0.0.0.0:443
+
+tls:
+  # Paths are relative to this directory unless absolute.
+  cert: tls/fullchain.pem
+  key: tls/privkey.pem
+
+auth:
+  # two_factor requires a WebAuthn (hardware token) or TOTP second factor.
+  policy: two_factor
+  users_file: users.yaml
+  session_expiration: 8h
+  session_inactivity: 1h
+
+# BMC consoles are served by ipmi-connect (https://github.com/mhamzahkhan/ipmi-connect),
+# built from this repo/ref at install time. Point at your fork if you carry local fixes.
+console:
+  repo: https://github.com/mhamzahkhan/ipmi-connect.git
+  ref: main
+
+# Optional: carry a laptop's own WireGuard client over this HTTPS listener.
+wstunnel:
+  enabled: false
+  # UDP endpoints (your WireGuard servers) that tunnel clients may reach.
+  allowed_endpoints:
+    - vpn.example.com:51820
+
+sites:
+  - name: site1
+    description: Primary datacenter
+    # Refers to wireguard/site1.conf (standard wg-quick format). Do not set DNS=.
+    wireguard: site1
+    targets:
+      - name: bmc-web1
+        description: web1 BMC (HTML5 iKVM)
+        host: 10.0.0.5
+        web: {scheme: https, port: 443, insecure_skip_verify: true}
+      - name: bmc-db1
+        description: db1 BMC (legacy iKVM, via ipmi-connect)
+        host: 10.0.0.6
+        web: {}
+        # type: auto | supermicro | dell; https_port if the BMC web UI is not on 443
+        ikvm: {user: ADMIN, type: supermicro}
+      - name: web1
+        host: 10.0.1.5
+        ssh: {user: admin}
+      - name: rtr1
+        description: Edge router
+        host: 10.0.0.1
+        web: {scheme: http, port: 80}
+        ssh: {user: admin}
+        winbox: {port: 8291}

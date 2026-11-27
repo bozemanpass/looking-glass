@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>looking-glass</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <h1>looking-glass</h1>
+  <nav>
+    <a href="{{ cfg.url(cfg.term_fqdn) }}/">Terminal</a>
+    <a href="{{ cfg.url(cfg.console_fqdn) }}/">Consoles</a>
+    <a href="https://{{ cfg.auth_fqdn }}{% if listen_port != "443" %}:{{ listen_port }}{% endif %}/settings">Account</a>
+    <a href="https://{{ cfg.auth_fqdn }}{% if listen_port != "443" %}:{{ listen_port }}{% endif %}/logout">Log out</a>
+  </nav>
+</header>
+<main>
+{% for site in cfg.sites %}
+<section>
+  <h2>{{ site.name }}{% if site.description %} <small>{{ site.description }}</small>{% endif %}</h2>
+  <table>
+    <thead><tr><th>Target</th><th>Address</th><th>Access</th></tr></thead>
+    <tbody>
+  {% for t in site.targets %}
+    <tr>
+      <td><strong>{{ t.name }}</strong>{% if t.description %}<br><small>{{ t.description }}</small>{% endif %}</td>
+      <td><code>{{ t.host }}</code></td>
+      <td class="actions">
+      {% if t.web %}
+        <a class="btn" href="https://{{ t.fqdn(cfg.domain) }}{% if listen_port != "443" %}:{{ listen_port }}{% endif %}/" target="_blank" rel="noopener">Web</a>
+      {% endif %}
+      {% if t.ssh %}
+        <a class="btn" href="https://{{ cfg.term_fqdn }}{% if listen_port != "443" %}:{{ listen_port }}{% endif %}/?arg=ssh&arg={% if t.ssh.user %}{{ t.ssh.user }}@{% endif %}{{ t.host }}{% if t.ssh.port != 22 %}&arg=-p&arg={{ t.ssh.port }}{% endif %}" target="_blank" rel="noopener">SSH</a>
+      {% endif %}
+      {% if t.ikvm %}
+        <a class="btn" href="{{ cfg.url(cfg.console_fqdn) }}/?target={{ t.name }}" target="_blank" rel="noopener">KVM</a>
+      {% endif %}
+      {% if t.winbox %}
+        <span class="btn disabled" title="WinBox desktop: not yet implemented">WinBox</span>
+      {% endif %}
+      </td>
+    </tr>
+  {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% else %}
+<p>No sites configured. Edit <code>config.yaml</code> and run <code>lg render</code>.</p>
+{% endfor %}
+</main>
+<footer>looking-glass · {{ cfg.domain }}</footer>
+</body>
+</html>
